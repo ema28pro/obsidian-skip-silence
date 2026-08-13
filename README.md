@@ -16,7 +16,7 @@ Plugin para Obsidian que detecta silencios en la reproducción de vídeos y acel
 
 ## Características
 
-- **Aceleración dinámica**: Incrementa la velocidad durante silencios (hasta 10x) y restablece la velocidad normal (0.5x - 3.0x) al detectar habla.
+- **Aceleración dinámica**: Incrementa la velocidad durante silencios (hasta 10x) y restablece la velocidad normal al detectar habla.
 - **Ecualizador VU Meter**: Analizador de espectro de 16 bandas (80px de alto) con indicador horizontal de umbral.
 - **Reanudación de progreso**: Guarda el segundo actual del vídeo y muestra un aviso emergente con botones independientes (`Continuar` y `✕`).
 - **Contador de tiempo ahorrado**: Muestra el tiempo acumulado ahorrado en la sesión.
