@@ -1,0 +1,576 @@
+/* Obsidian Skip Silence Styles - Harmonized Palette by ema28pro */
+
+.skip-silence-container {
+    width: 100%;
+    margin-top: 12px;
+    margin-bottom: 12px;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+}
+
+.skip-silence-panel {
+    width: 100%;
+    max-width: 800px;
+    background: var(--background-secondary, #1a1a20);
+    border: 1px solid var(--background-modifier-border, rgba(255, 255, 255, 0.12));
+    border-radius: 8px;
+    padding: 14px 18px;
+    color: var(--text-normal, #dcddde);
+    font-family: var(--font-interface, system-ui, -apple-system, sans-serif);
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    user-select: none;
+    transition: all 0.15s ease-in-out;
+}
+
+/* FLOATING POPUP OVER VIDEO PLAYER FOR RESUMING PLAYBACK (SPACIOUS & SLEEK) */
+.skip-silence-resume-popup {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    background: rgba(26, 26, 32, 0.95);
+    border: 1px solid var(--background-modifier-border, rgba(255, 255, 255, 0.15));
+    border-radius: 18px;
+    padding: 8px 16px; /* Generous breathing space between popup border & buttons! */
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: #ffffff;
+    font-size: 12px;
+    font-family: var(--font-interface, system-ui, -apple-system, sans-serif);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px);
+    animation: skipSilenceFadeInDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    user-select: none;
+    white-space: nowrap;
+}
+
+@keyframes skipSilenceFadeInDown {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -10px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+.skip-silence-resume-popup.fade-out {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+    transition: all 0.25s ease;
+}
+
+.skip-silence-resume-text {
+    font-weight: 500;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+/* TWO SEPARATE PILL BUTTONS WITH PHYSICAL GAP (| ) espacio D) */
+.skip-silence-popup-buttons-group {
+    display: flex;
+    align-items: center;
+    gap: 8px; /* PHYSICAL GAP BETWEEN THE TWO SEPARATE BUTTONS */
+    flex-shrink: 0;
+}
+
+/* Button 1: Continuar (Solid Purple Pill | ) */
+.skip-silence-btn.resume-pill-btn {
+    background: #7b68ee;
+    color: #ffffff;
+    font-weight: 600;
+    border: none;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 11px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(123, 104, 238, 0.35);
+    height: 24px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.skip-silence-btn.resume-pill-btn:hover {
+    background: #6a5acd;
+}
+
+/* Button 2: ✕ (Yellow Accent Badge Button D) */
+.skip-silence-btn.close-pill-btn {
+    background: rgba(229, 200, 118, 0.1);
+    border: 1px solid rgba(229, 200, 118, 0.3);
+    color: #e5c876; /* YELLOW TEXT FOR X! */
+    font-size: 11px;
+    font-weight: bold;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition: all 0.15s ease;
+}
+
+.skip-silence-btn.close-pill-btn:hover {
+    background: rgba(229, 200, 118, 0.22);
+    border-color: rgba(229, 200, 118, 0.5);
+    color: #ffffff;
+}
+
+.skip-silence-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+/* Header Brand Left Aligned */
+.skip-silence-brand {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+}
+
+/* CIRCLE NEXT TO SKIP SILENCE: Permanent Standard Round Dot */
+.skip-silence-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted, #72767d);
+    opacity: 0.3;
+    transition: opacity 0.06s ease, background 0.06s ease, box-shadow 0.06s ease;
+    flex-shrink: 0;
+}
+
+.skip-silence-status-dot.active {
+    background: #7b68ee;
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(123, 104, 238, 0.9);
+}
+
+.skip-silence-title-text {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-normal, #ffffff);
+    line-height: 1.2;
+    text-align: left;
+}
+
+.skip-silence-badge {
+    background: rgba(229, 200, 118, 0.1);
+    border: 1px solid rgba(229, 200, 118, 0.25);
+    color: #e5c876; /* Warm Beige-Yellow */
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.skip-silence-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Discrete Base Button */
+.skip-silence-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-normal, #dcddde);
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.skip-silence-btn.discrete-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #c5c8ce;
+    opacity: 0.85;
+}
+
+.skip-silence-btn.discrete-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    opacity: 1;
+}
+
+/* SOLO MORADO for Activado Button when Enabled */
+.skip-silence-btn.toggle-btn.is-enabled {
+    background: #7b68ee; /* SOLO MORADO when Activado */
+    color: #ffffff;
+    font-weight: 600;
+    border: none;
+    box-shadow: 0 2px 6px rgba(123, 104, 238, 0.35);
+}
+
+.skip-silence-btn.toggle-btn.is-disabled {
+    background: transparent;
+    color: #c5c8ce;
+    font-weight: 500;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Panel Body - Native Inline Layout */
+.skip-silence-body {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-top: 1px solid var(--background-modifier-border, rgba(255, 255, 255, 0.1));
+    padding-top: 12px;
+}
+
+.skip-silence-row-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+
+.skip-silence-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+/* UNIFORM FIXED WIDTH LABEL CONTAINERS: 185px */
+.skip-silence-label-container,
+.skip-silence-meter-label-container {
+    width: 185px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+}
+
+.skip-silence-label,
+.skip-silence-meter-label {
+    font-size: 13px;
+    color: #d8dadf;
+    text-align: left;
+    white-space: nowrap;
+}
+
+/* Small ? Circle Help Button */
+.skip-silence-help-btn {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #c5c8ce;
+    font-size: 10px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.skip-silence-help-btn:hover,
+.skip-silence-help-btn.active {
+    background: #7b68ee;
+    border-color: #7b68ee;
+    color: #ffffff;
+}
+
+.skip-silence-help-box {
+    background: rgba(255, 255, 255, 0.04);
+    border-left: 2px solid #7b68ee;
+    padding: 6px 10px;
+    border-radius: 0 4px 4px 0;
+    font-size: 11px;
+    color: #c5c8ce;
+    line-height: 1.4;
+}
+
+/* Lighter grey visible slider track */
+.skip-silence-slider {
+    flex: 1;
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: #44444e;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    outline: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.skip-silence-slider:hover {
+    background: #52525e;
+}
+
+/* SLIDER THUMBS: White */
+.skip-silence-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #ffffff;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    transition: transform 0.12s ease;
+}
+
+.skip-silence-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+    background: #ffffff;
+}
+
+/* Values - Warm Yellow-Beige (28px) */
+.skip-silence-value {
+    width: 28px;
+    flex-shrink: 0;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    color: #e5c876;
+    white-space: nowrap;
+}
+
+/* Level Meter Row */
+.skip-silence-meter-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
+}
+
+/* Audio Level Meter Display Container */
+.skip-silence-meter-display-container {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 22px;
+    margin-right: 18px;
+}
+
+/* Mode A: Progress Bar Track (SOLO MORADO) */
+.skip-silence-meter-track {
+    width: 100%;
+    position: relative;
+    height: 10px;
+    background: #3a3a44;
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.skip-silence-meter-fill {
+    height: 100%;
+    width: 0%;
+    background: #7b68ee; /* SOLO MORADO */
+    box-shadow: 0 0 6px rgba(123, 104, 238, 0.4);
+    border-radius: 5px;
+    transition: width 0.05s linear;
+}
+
+/* Mode A: Bar mode vertical threshold line */
+.skip-silence-threshold-line.bar-mode {
+    position: absolute;
+    width: 2px;
+    height: 10px;
+    top: 6px;
+    background: #ffffff;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+    pointer-events: none;
+    z-index: 10;
+}
+
+/* Mode B: EQ mode HORIZONTAL threshold line across 4x taller box! */
+.skip-silence-threshold-line.eq-mode {
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    left: 0 !important;
+    right: 0;
+    background: #ffffff;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.95);
+    pointer-events: none;
+    z-index: 10;
+    transition: bottom 0.05s ease;
+}
+
+/* Mode B: 4x Taller Spectrogram Equalizer Box (80px height) */
+.skip-silence-meter-eq-text {
+    width: 100%;
+    height: 80px;
+    background: #25252e;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+}
+
+/* Flexbox Columns for Dynamic Real-Time Vertical Bars */
+.skip-silence-eq-flex-bar {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    position: relative;
+}
+
+.skip-silence-eq-flex-fill {
+    width: 100%;
+    height: 0%;
+    background: linear-gradient(to top, #6a5acd, #7b68ee, #a79af8);
+    border-radius: 3px 3px 0 0;
+    box-shadow: 0 0 6px rgba(123, 104, 238, 0.4);
+    transition: height 0.05s ease-out;
+}
+
+/* ROW 1 of Bottom Section: Switches centered with 20% reduced spacing! */
+.skip-silence-switches-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    margin-top: 6px;
+}
+
+.skip-silence-switch-col {
+    flex: 0 1 40%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.skip-silence-switch-label {
+    font-size: 12px;
+    color: #c5c8ce;
+    white-space: nowrap;
+}
+
+/* Modern Pill Toggle Switch Widget */
+.skip-silence-toggle-switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background: #44444e;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+    transition: background 0.2s ease;
+    flex-shrink: 0;
+}
+
+.skip-silence-toggle-switch.is-on {
+    background: #7b68ee;
+    border-color: #7b68ee;
+}
+
+.skip-silence-toggle-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #666;
+    font-size: 9px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    line-height: 1;
+}
+
+.skip-silence-toggle-switch.is-on .skip-silence-toggle-knob {
+    transform: translateX(20px);
+    color: #7b68ee;
+}
+
+/* ROW 2 of Bottom Section: GitHub & Credits with Separator Line */
+.skip-silence-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    margin-top: 4px;
+}
+
+.skip-silence-github-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(229, 200, 118, 0.3); /* Yellow-tinted border */
+    color: #e5c876;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.skip-silence-github-btn svg {
+    fill: #a0a4ab; /* Grey icon! */
+    transition: fill 0.15s ease;
+}
+
+.skip-silence-github-btn:hover {
+    background: rgba(229, 200, 118, 0.12);
+    border-color: rgba(229, 200, 118, 0.5);
+}
+
+.skip-silence-github-btn:hover svg {
+    fill: #ffffff;
+}
+
+.skip-silence-credit-text {
+    font-size: 11px;
+    color: #a0a4ab;
+    white-space: nowrap;
+}
