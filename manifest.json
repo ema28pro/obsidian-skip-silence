@@ -1,0 +1,9 @@
+{
+  "id": "obsidian-skip-silence",
+  "name": "Skip Silence",
+  "version": "1.0.0",
+  "minAppVersion": "0.15.0",
+  "description": "Omite silencios automáticamente en vídeos y audios locales en Obsidian.",
+  "author": "ema28pro",
+  "isDesktopOnly": true
+}
