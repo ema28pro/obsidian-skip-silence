@@ -34,12 +34,12 @@ BRAT (Beta Reviewer Auto-update Tool) permite instalar y actualizar el plugin di
 
 ## Opción 2: Instalación Manual
 
-1. Descargar los archivos compilados del plugin (`main.js`, `styles.css` y `manifest.json`).
+1. Descargar `main.js`, `styles.css` y `manifest.json` de la [última versión](https://github.com/ema28pro/obsidian-skip-silence/releases/latest).
 2. Abrir la carpeta del vault de Obsidian y navegar hasta la ruta de plugins:
    ```
-   .obsidian/plugins/obsidian-skip-silence/
+   .obsidian/plugins/skip-silence/
    ```
-   *(Si la carpeta `obsidian-skip-silence` no existe, crearla manualmente).*
+   *(Si la carpeta `skip-silence` no existe, crearla manualmente).*
 3. Copiar `main.js`, `styles.css` y `manifest.json` dentro de dicha carpeta.
 4. En Obsidian, ir a **Ajustes > Plugins de la comunidad** y pulsar el botón **Recargar**.
 5. Activar el conmutador de **Skip Silence**.

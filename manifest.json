@@ -1,9 +1,10 @@
 {
-  "id": "obsidian-skip-silence",
+  "id": "skip-silence",
   "name": "Skip Silence",
   "version": "1.0.0",
-  "minAppVersion": "0.15.0",
-  "description": "Omite silencios automáticamente en vídeos y audios locales en Obsidian.",
+  "minAppVersion": "1.8.7",
+  "description": "Speed through the silent parts of lectures, meetings and other local videos and audio, and resume where you left off.",
   "author": "ema28pro",
+  "authorUrl": "https://github.com/ema28pro",
   "isDesktopOnly": true
 }

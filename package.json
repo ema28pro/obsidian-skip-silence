@@ -1,11 +1,11 @@
 {
-  "name": "obsidian-skip-silence",
+  "name": "skip-silence",
   "version": "1.0.0",
-  "description": "Skip silent parts in local videos and audio files in Obsidian",
+  "description": "Obsidian plugin that speeds through the silent parts of local videos and audio",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "node esbuild.config.mjs production"
+    "build": "tsc && node esbuild.config.mjs production"
   },
   "keywords": [
     "obsidian",
@@ -17,9 +17,8 @@
   "author": "ema28pro",
   "license": "MIT",
   "devDependencies": {
-    "@types/node": "^18.11.9",
-    "esbuild": "^0.17.11",
-    "obsidian": "latest",
-    "typescript": "^4.9.5"
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "typescript": "^5.9.3"
   }
 }

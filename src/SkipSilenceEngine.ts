@@ -1,243 +1,211 @@
-import { SkipSilenceSettings } from './settings';
-import SkipSilencePlugin from './main';
+import type SkipSilencePlugin from './main';
+import { getMediaKey } from './media';
+
+const BANDS = 16;
+const TICK_MS = 40;
+const RESUME_MIN_SECONDS = 5;
+const RESUME_END_MARGIN = 10;
+
+/**
+ * An element can only ever be given one MediaElementAudioSourceNode, and from then on it is
+ * heard only through that node's context. The graph is therefore kept on the element, so the
+ * audio keeps playing if the plugin is turned off and can be reused if it is turned on again.
+ */
+interface AudioGraph {
+    ctx: AudioContext;
+    source: MediaElementAudioSourceNode;
+}
+const GRAPH_KEY = Symbol.for('skip-silence-audio-graph');
+type MediaWithGraph = HTMLMediaElement & { [GRAPH_KEY]?: AudioGraph };
 
 export class SkipSilenceEngine {
-    public mediaEl: HTMLMediaElement;
-    public plugin: SkipSilencePlugin;
-    public settings: SkipSilenceSettings;
-    
-    private audioCtx: AudioContext | null = null;
-    private sourceNode: MediaElementAudioSourceNode | null = null;
-    private analyserNode: AnalyserNode | null = null;
-    
-    private animFrameId: number | null = null;
-    private dataArray: Uint8Array = new Uint8Array(0);
-
     public enabled: boolean;
     public normalSpeed: number;
     public silenceSpeed: number;
     public threshold: number; // 0 - 100 %
 
-    public currentVolume: number = 0; // 0 - 100 %
-    public freqBands: number[] = new Array(16).fill(0);
-    public isSilent: boolean = false;
-    public totalTimeSavedSeconds: number = 0;
+    public currentVolume = 0; // 0 - 100 %
+    public freqBands: number[] = new Array<number>(BANDS).fill(0);
+    public isSilent = false;
+    public totalTimeSavedSeconds = 0;
 
-    private lastRealTime: number = 0;
-    private lastVideoTime: number = 0;
-    private silenceStartTime: number = 0;
-    private savePositionTimeout: number | null = null;
+    public onUpdate?: () => void;
 
-    public onUpdate?: (
-        currentVolume: number,
-        isSilent: boolean,
-        savedTimeSeconds: number,
-        freqBands: number[]
-    ) => void;
+    private analyser: AnalyserNode | null = null;
+    private data = new Uint8Array(0);
+    private timer: number | null = null;
+    private lastRealTime = 0;
+    private lastMediaTime = 0;
+    private readonly listeners = new AbortController();
 
-    constructor(mediaEl: HTMLMediaElement, plugin: SkipSilencePlugin) {
-        this.mediaEl = mediaEl;
-        this.plugin = plugin;
-        this.settings = plugin.settings;
+    constructor(public readonly mediaEl: HTMLMediaElement, public readonly plugin: SkipSilencePlugin) {
+        const { settings } = plugin;
+        this.enabled = settings.enabled;
+        this.normalSpeed = settings.normalSpeed;
+        this.silenceSpeed = settings.silenceSpeed;
+        this.threshold = settings.threshold;
 
-        this.enabled = this.settings.enabled;
-        this.normalSpeed = this.settings.normalSpeed;
-        this.silenceSpeed = this.settings.silenceSpeed;
-        this.threshold = this.settings.threshold;
+        this.allowAudioAnalysis();
 
-        this.initAudioContext();
-        this.attachEventListeners();
-        this.attachResumePositionListeners();
+        const signal = this.listeners.signal;
+        mediaEl.addEventListener('play', () => this.start(), { signal });
+        mediaEl.addEventListener('timeupdate', () => this.savePosition(), { signal });
+        for (const event of ['pause', 'ended'] as const) {
+            mediaEl.addEventListener(event, () => {
+                this.stop();
+                this.savePosition();
+            }, { signal });
+        }
+        if (!mediaEl.paused) this.start();
     }
 
-    public getVideoKey(): string {
-        return this.mediaEl.currentSrc || this.mediaEl.getAttribute('src') || '';
+    /**
+     * Vault files come from a different origin (app://<id>) than the app (app://obsidian.md).
+     * Recent Chromium versions feed silence to the analyser unless the media is loaded with CORS.
+     * That only takes effect on a fresh load, so position and playback are restored afterwards.
+     */
+    private allowAudioAnalysis() {
+        const { mediaEl } = this;
+        if (mediaEl.crossOrigin !== null || (mediaEl as MediaWithGraph)[GRAPH_KEY]) return;
+
+        const time = mediaEl.currentTime;
+        const wasPlaying = !mediaEl.paused;
+        mediaEl.crossOrigin = 'anonymous';
+        mediaEl.load();
+        if (time > 0.1) {
+            mediaEl.addEventListener('loadedmetadata', () => {
+                mediaEl.currentTime = time;
+            }, { once: true, signal: this.listeners.signal });
+        }
+        if (wasPlaying) void mediaEl.play().catch(() => undefined);
     }
 
-    public getSavedPlaybackPosition(): number {
-        const key = this.getVideoKey();
-        if (!key || !this.plugin.settings.resumePositions) return 0;
-        return this.plugin.settings.resumePositions[key] || 0;
+    private connectAnalyser() {
+        if (this.analyser) return;
+        const media = this.mediaEl as MediaWithGraph;
+        let graph = media[GRAPH_KEY];
+        if (!graph) {
+            const ctx = new AudioContext();
+            const source = ctx.createMediaElementSource(media);
+            source.connect(ctx.destination);
+            graph = media[GRAPH_KEY] = { ctx, source };
+        }
+        this.analyser = graph.ctx.createAnalyser();
+        this.analyser.fftSize = 512;
+        this.analyser.smoothingTimeConstant = 0.2;
+        this.data = new Uint8Array(this.analyser.frequencyBinCount);
+        graph.source.connect(this.analyser);
     }
 
-    public savePlaybackPosition() {
-        const key = this.getVideoKey();
+    public setEnabled(enabled: boolean) {
+        this.enabled = enabled;
+        if (!enabled) {
+            this.isSilent = false;
+            this.mediaEl.playbackRate = 1;
+        }
+    }
+
+    private start() {
+        if (this.timer !== null) return;
+        this.connectAnalyser();
+        const ctx = (this.mediaEl as MediaWithGraph)[GRAPH_KEY]?.ctx;
+        if (ctx?.state === 'suspended') void ctx.resume();
+
+        this.lastRealTime = performance.now();
+        this.lastMediaTime = this.mediaEl.currentTime;
+        // Not requestAnimationFrame: it stops while the window is minimized, which would
+        // leave the playback rate stuck at whatever it was.
+        this.timer = window.setInterval(() => this.tick(), TICK_MS);
+    }
+
+    private stop() {
+        if (this.timer === null) return;
+        window.clearInterval(this.timer);
+        this.timer = null;
+        if (this.enabled) this.mediaEl.playbackRate = this.normalSpeed;
+        this.isSilent = false;
+        this.currentVolume = 0;
+        this.freqBands.fill(0);
+        this.onUpdate?.();
+    }
+
+    private tick() {
+        this.measure();
+        this.trackSavedTime();
+
+        if (this.enabled) {
+            this.isSilent = this.currentVolume < this.threshold;
+            const rate = this.isSilent ? this.silenceSpeed : this.normalSpeed;
+            if (this.mediaEl.playbackRate !== rate) this.mediaEl.playbackRate = rate;
+        }
+        this.onUpdate?.();
+    }
+
+    private measure() {
+        if (!this.analyser) return;
+        this.analyser.getByteFrequencyData(this.data);
+
+        const size = this.data.length / BANDS;
+        let squares = 0;
+        for (let band = 0; band < BANDS; band++) {
+            let sum = 0;
+            for (let i = band * size; i < (band + 1) * size; i++) {
+                sum += this.data[i];
+                squares += this.data[i] * this.data[i];
+            }
+            this.freqBands[band] = Math.round((sum / size / 255) * 100);
+        }
+        this.currentVolume = Math.round((Math.sqrt(squares / this.data.length) / 255) * 100);
+    }
+
+    /** Compares the media actually played with how long it would have taken at normal speed. */
+    private trackSavedTime() {
+        const now = performance.now();
+        const real = (now - this.lastRealTime) / 1000;
+        const played = this.mediaEl.currentTime - this.lastMediaTime;
+        this.lastRealTime = now;
+        this.lastMediaTime = this.mediaEl.currentTime;
+
+        const seeked = played < 0 || played > real * this.silenceSpeed + 1;
+        if (this.isSilent && !seeked) {
+            this.totalTimeSavedSeconds = Math.max(0, this.totalTimeSavedSeconds + played / this.normalSpeed - real);
+        }
+    }
+
+    public getSavedPosition(): number {
+        const saved = this.plugin.settings.resumePositions[getMediaKey(this.plugin.app, this.mediaEl)] ?? 0;
+        const { duration } = this.mediaEl;
+        return saved > RESUME_MIN_SECONDS && !(saved >= duration - RESUME_END_MARGIN) ? saved : 0;
+    }
+
+    private savePosition() {
+        const key = getMediaKey(this.plugin.app, this.mediaEl);
+        const { currentTime, duration } = this.mediaEl;
+        const positions = this.plugin.settings.resumePositions;
         if (!key) return;
 
-        const currentTime = this.mediaEl.currentTime;
-        const duration = this.mediaEl.duration;
-
-        // Only save if watched at least 5s and not at the very end
-        if (currentTime > 5 && (isNaN(duration) || currentTime < duration - 10)) {
-            if (!this.plugin.settings.resumePositions) {
-                this.plugin.settings.resumePositions = {};
-            }
-            this.plugin.settings.resumePositions[key] = Math.floor(currentTime);
-
-            // Debounced save to disk
-            if (this.savePositionTimeout) {
-                window.clearTimeout(this.savePositionTimeout);
-            }
-            this.savePositionTimeout = window.setTimeout(() => {
-                this.plugin.saveSettings();
-            }, 3000) as unknown as number;
-        } else if (duration && currentTime >= duration - 10) {
-            // Clear if finished
-            if (this.plugin.settings.resumePositions && this.plugin.settings.resumePositions[key]) {
-                delete this.plugin.settings.resumePositions[key];
-                this.plugin.saveSettings();
-            }
-        }
-    }
-
-    private attachResumePositionListeners() {
-        this.mediaEl.addEventListener('timeupdate', () => {
-            this.savePlaybackPosition();
-        });
-        this.mediaEl.addEventListener('pause', () => {
-            this.savePlaybackPosition();
-        });
-        this.mediaEl.addEventListener('ended', () => {
-            const key = this.getVideoKey();
-            if (key && this.plugin.settings.resumePositions && this.plugin.settings.resumePositions[key]) {
-                delete this.plugin.settings.resumePositions[key];
-                this.plugin.saveSettings();
-            }
-        });
-    }
-
-    private initAudioContext() {
-        try {
-            const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-            if (!AudioContextClass) return;
-
-            this.audioCtx = new AudioContextClass();
-            this.analyserNode = this.audioCtx.createAnalyser();
-            this.analyserNode.fftSize = 512;
-            this.analyserNode.smoothingTimeConstant = 0.2;
-
-            this.dataArray = new Uint8Array(this.analyserNode.frequencyBinCount);
-
-            // Connect MediaElement to AudioContext
-            this.sourceNode = this.audioCtx.createMediaElementSource(this.mediaEl);
-            this.sourceNode.connect(this.analyserNode);
-            this.analyserNode.connect(this.audioCtx.destination);
-        } catch (e) {
-            // Already connected or CORS restriction
-            console.warn('SkipSilence: AudioContext init fallback/already connected.', e);
-        }
-    }
-
-    private attachEventListeners() {
-        this.mediaEl.addEventListener('play', () => {
-            if (this.audioCtx && this.audioCtx.state === 'suspended') {
-                this.audioCtx.resume();
-            }
-            this.startLoop();
-        });
-
-        this.mediaEl.addEventListener('pause', () => {
-            this.stopLoop();
-        });
-
-        this.mediaEl.addEventListener('ended', () => {
-            this.stopLoop();
-        });
-    }
-
-    private startLoop() {
-        if (this.animFrameId !== null) return;
-        this.lastRealTime = performance.now();
-        this.lastVideoTime = this.mediaEl.currentTime;
-
-        const loop = () => {
-            this.processAudioFrame();
-            this.animFrameId = requestAnimationFrame(loop);
-        };
-        this.animFrameId = requestAnimationFrame(loop);
-    }
-
-    private stopLoop() {
-        if (this.animFrameId !== null) {
-            cancelAnimationFrame(this.animFrameId);
-            this.animFrameId = null;
-        }
-    }
-
-    private processAudioFrame() {
-        const now = performance.now();
-        const deltaRealSeconds = (now - this.lastRealTime) / 1000;
-        this.lastRealTime = now;
-
-        if (this.analyserNode && this.dataArray.length > 0) {
-            this.analyserNode.getByteFrequencyData(this.dataArray);
-            
-            // Calculate pure linear RMS volume (0 - 100%)
-            let sum = 0;
-            for (let i = 0; i < this.dataArray.length; i++) {
-                sum += this.dataArray[i] * this.dataArray[i];
-            }
-            const rms = Math.sqrt(sum / this.dataArray.length);
-            this.currentVolume = Math.min(100, Math.round((rms / 255) * 100));
-
-            // Frequency Slices (16 bands exactly)
-            const bandsCount = 16;
-            const chunkSize = Math.floor(this.dataArray.length / bandsCount);
-            this.freqBands = [];
-            for (let b = 0; b < bandsCount; b++) {
-                let bandSum = 0;
-                const start = b * chunkSize;
-                for (let k = start; k < start + chunkSize; k++) {
-                    bandSum += this.dataArray[k];
-                }
-                const avg = bandSum / chunkSize;
-                this.freqBands.push(Math.min(100, Math.round((avg / 255) * 100)));
-            }
+        if (currentTime >= duration - RESUME_END_MARGIN) {
+            if (!(key in positions)) return;
+            delete positions[key];
+        } else if (currentTime > RESUME_MIN_SECONDS) {
+            if (positions[key] === Math.floor(currentTime)) return;
+            positions[key] = Math.floor(currentTime);
         } else {
-            this.currentVolume = 0;
-            this.freqBands = new Array(16).fill(0);
+            return;
         }
-
-        // Detect Silence vs Voice Activity
-        if (!this.enabled || this.mediaEl.paused || this.mediaEl.ended) {
-            this.mediaEl.playbackRate = 1.0;
-            this.isSilent = false;
-        } else {
-            if (this.currentVolume < this.threshold) {
-                // SILENCE DETECTED -> Speed up!
-                if (!this.isSilent) {
-                    this.isSilent = true;
-                    this.silenceStartTime = this.mediaEl.currentTime;
-                }
-                this.mediaEl.playbackRate = this.silenceSpeed;
-
-                // Track accumulated saved time (Time that would have taken at 1.0x minus accelerated time)
-                if (this.silenceSpeed > 1.0) {
-                    const savedDelta = deltaRealSeconds * (this.silenceSpeed - 1.0);
-                    this.totalTimeSavedSeconds += Math.max(0, savedDelta);
-                }
-            } else {
-                // VOICE DETECTED -> Normal speed!
-                this.isSilent = false;
-                this.mediaEl.playbackRate = this.normalSpeed;
-            }
-        }
-
-        if (this.onUpdate) {
-            this.onUpdate(
-                this.currentVolume,
-                this.isSilent,
-                this.totalTimeSavedSeconds,
-                this.freqBands
-            );
-        }
+        this.plugin.requestSave();
     }
 
     public destroy() {
-        this.stopLoop();
-        if (this.audioCtx) {
-            this.audioCtx.close();
-            this.audioCtx = null;
-        }
+        this.onUpdate = undefined;
+        this.stop();
+        this.listeners.abort();
+        if (this.enabled) this.mediaEl.playbackRate = 1;
+
+        const graph = (this.mediaEl as MediaWithGraph)[GRAPH_KEY];
+        if (graph && this.analyser) graph.source.disconnect(this.analyser);
+        this.analyser = null;
+        // Removed players release their audio thread; it resumes if the element is shown again.
+        if (graph && !this.mediaEl.isConnected && this.mediaEl.paused) void graph.ctx.suspend();
     }
 }
